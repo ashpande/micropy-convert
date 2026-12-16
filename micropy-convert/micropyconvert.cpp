@@ -19,6 +19,8 @@
 #include "clang/Rewrite/Core/Rewriter.h"
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
+#include "llvm/Config/llvm-config.h"
+#include "llvm/Support/FileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 #include "clang/AST/Expr.h"
 
@@ -995,14 +997,23 @@ public:
   MyFrontendAction() {}
   void EndSourceFileAction() override {
    SourceManager &SM = TheRewriter.getSourceMgr();
+#if LLVM_VERSION_MAJOR >= 16
+   llvm::errs() << "** EndSourceFileAction for: "
+                 << SM.getFileEntryRefForID(SM.getMainFileID())->getName() << "\n";
+#else
    llvm::errs() << "** EndSourceFileAction for: "
                  << SM.getFileEntryForID(SM.getMainFileID())->getName() << "\n";
+#endif
 //Now emit the Rewritten Buffer
     TheRewriter.getEditBuffer(TheRewriter.getSourceMgr().getMainFileID())
         .write(llvm::outs());
 
 std::error_code error_code;
+#if LLVM_VERSION_MAJOR >= 13
+        llvm::raw_fd_ostream outFile("output.txt", error_code, llvm::sys::fs::OF_None);
+#else
         llvm::raw_fd_ostream outFile("output.txt", error_code, llvm::sys::fs::F_None);
+#endif
      TheRewriter.getEditBuffer(SM.getMainFileID()).write(outFile); // --> this will write the result>
     outFile.close();
 
@@ -1019,7 +1030,16 @@ private:
 };
 
 int main(int argc, const char **argv) {
+#if LLVM_VERSION_MAJOR >= 13
+  auto ExpectedParser = CommonOptionsParser::create(argc, argv, MatcherSampleCategory);
+  if (!ExpectedParser) {
+    llvm::errs() << ExpectedParser.takeError();
+    return 1;
+  }
+  CommonOptionsParser &op = ExpectedParser.get();
+#else
   CommonOptionsParser op(argc, argv, MatcherSampleCategory);
+#endif
   ClangTool Tool(op.getCompilations(), op.getSourcePathList());
 
   return Tool.run(newFrontendActionFactory<MyFrontendAction>().get());
