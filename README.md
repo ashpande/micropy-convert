@@ -13,24 +13,30 @@ A source to source compiler tool based on Clang Libtooling to convert Arduino Sk
 
 ## Installation Instructions
 
-To run the tool you require a full install of both Clang/LLVM and Libtooling along with the ninja build system. Any other linker will not work, and ninja is more performant. You can use the instructions on [this page](https://clang.llvm.org/docs/LibASTMatchersTutorial.html). The download+build process may take anywhere from 1.5 hours to 5+ hours depending on your computer, and may consume upto 16 GB of RAM. 
+To run the tool you require a full install of both Clang/LLVM and Libtooling along with the **Ninja** build generator (not a linker — linkers such as `lld` or `gold` work alongside Ninja). You can use the instructions on [this page](https://clang.llvm.org/docs/LibASTMatchersTutorial.html). The download+build process may take anywhere from 1.5 hours to 5+ hours depending on your computer, and may consume up to 16 GB of RAM.
 
-Using the -DCMAKE_BUILD_TYPE=Release flag in the CMAKE step is helpful in speeding up the process.
+Using `-DCMAKE_BUILD_TYPE=Release` and `-DLLVM_ENABLE_PROJECTS="clang;clang-tools-extra"` in the CMake step is required so `clang-tools-extra` targets are configured and built quickly.
 
 1.) Clone this repository.
 
-2.) Place the micropy-convert folder inside the clang-tools-extra directory:
+2.) Place the `micropy-convert` folder inside the `clang-tools-extra` directory:
   
-    $ cd clang-llvm/llvm-project/clang-tools-extra
+    $ cp -r micropy-convert clang-llvm/llvm-project/clang-tools-extra/
 
-3.) Place the Arduino-headerfiles folder inside the clang directory:
+3.) Register `micropy-convert` in `clang-llvm/llvm-project/clang-tools-extra/CMakeLists.txt` by adding the following line at the end of that file (otherwise CMake/Ninja will skip building `build/bin/micropy-convert`):
+
+    add_subdirectory(micropy-convert)
+
+4.) Place the `Arduino-headerfiles` folder inside the `llvm-project` directory:
     
-    $ cd clang-llvm/llvm-project
+    $ cp -r Arduino-headerfiles clang-llvm/llvm-project/
 
-4.) Build the tool by running **ninja** from inside the build directory:
+5.) Configure (if not already configured) and build the tool by running **ninja** from inside the `build` directory:
     
     $ cd clang-llvm/llvm-project/build
-    $ ninja
+    $ ninja micropy-convert
+
+This produces the binary at `clang-llvm/llvm-project/build/bin/micropy-convert`.
     
 ## Using the tool
 
